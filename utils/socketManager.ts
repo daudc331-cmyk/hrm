@@ -18,7 +18,9 @@ import {
   MAX_CALORIE_JUMP_PER_UPDATE,
   MAX_INITIAL_CALORIES,
   HRM_STALE_THRESHOLD_MS,
+  CALORIE_DEFAULTS,
 } from './constants.js'
+import { estimateCaloriesBurned } from '../lib/calorie-estimation.js'
 import {
   broadcast,
   sendWebSocketMessage,
@@ -288,9 +290,15 @@ const handleIncomingMessage = (
       case 'HRM_METADATA_UPDATE': {
         const existingData = hrmSessionManager.findById(clientId)
         if (existingData) {
-          const updateData: Partial<HrmStreamData> = objectFromEntries(
+          const updateData: any = objectFromEntries(
             Object.entries(message.data)
           )
+
+          // Map 'weight' (from client message) to 'weightKg' (internal storage)
+          if (updateData.weight) {
+            updateData.weightKg = updateData.weight
+            delete updateData.weight
+          }
 
           if (
             !isGenericName(existingData.name) &&
@@ -314,6 +322,8 @@ const handleIncomingMessage = (
         const sessionState = clientSessionState.get(clientId)
         if (existingData && sessionState) {
           const now = Date.now()
+          // Capture previous update time for fallback calculation
+          const previousUpdate = sessionState.lastUpdate
           sessionState.lastUpdate = now
           let finalCalories = sessionState.accumulatedCalories
 
@@ -343,6 +353,27 @@ const handleIncomingMessage = (
             } else {
               sessionState.accumulatedCalories = clientCalories
               finalCalories = clientCalories // Accept the client's value
+            }
+          } else {
+            // Fallback: Calculate calories on server if client doesn't provide them (e.g. older clients)
+            // Only calculate if we have a valid time delta since the last update
+            const timeDeltaMinutes = (now - previousUpdate) / 60000
+
+            // Sanity check: ensure positive delta and not excessively large (e.g. < 5 mins)
+            if (timeDeltaMinutes > 0 && timeDeltaMinutes < 5) {
+              const weightKg =
+                existingData.weightKg || CALORIE_DEFAULTS.WEIGHT_KG
+
+              const incrementalCalories = estimateCaloriesBurned({
+                heartRate: hrmMessage.data.value ?? existingData.value,
+                age: hrmMessage.data.age ?? existingData.age ?? 30,
+                weightKg,
+                durationMinutes: timeDeltaMinutes,
+                gender: 'NEUTRAL', // Gender is not currently persisted in HrmStreamData
+              })
+
+              sessionState.accumulatedCalories += incrementalCalories
+              finalCalories = sessionState.accumulatedCalories
             }
           }
 
