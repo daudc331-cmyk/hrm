@@ -198,6 +198,9 @@ export type ClientCommandMessage =
 import { z } from 'zod'
 
 // --- Zod Schemas for Client Input Command Interfaces ---
+// These schemas are used to compose the exported ClientCommandMessageSchema,
+// which is used for runtime validation in utils/socketManager.ts.
+// Do NOT remove them unless validation logic is also refactored.
 
 const IncomingHrmDataSchema = z.object({
   value: z.number().nullable(),
