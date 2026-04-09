@@ -632,26 +632,4 @@ To ensure the stability of the stateful WebSocket server, all contributions must
 
 We follow [Conventional Commits](https://www.conventionalcommits.org/):
 
-- `feat:` New features (e.g., `feat: add tabata countdown audio`)
-- `fix:` Bug fixes (e.g., `fix: sync spotify volume slider`)
-- `chore:` Maintenance (e.g., `chore: update .gitignore`)
-- `docs:` Documentation updates
-
-### 🚀 Production Deployment
-
-Deployment is automated via a script that syncs the `leader` branch and reloads the application.
-
-1.  **Commit Changes**: Ensure all your changes are committed and pushed.
-2.  **Run Deploy Script**: On the production host, run the deployment script:
-    `bash
-./deploy.sh
-`
-    This script will handle pulling the latest changes from the `leader` branch, installing dependencies, and gracefully reloading the PM2 process.
-
-See the [Nginx Reverse Proxy Configuration](#nginx-reverse-proxy-configuration) section below for the required Nginx setup.
-
-## Future Plans (Long Term)
-
-- Integrate guidelines into the CI/CD pipeline.
-- Create development setup scripts that enforce standards.
-- Build custom linting rules for project-specific patterns.
+- `feat:` New features 
